@@ -1,4 +1,5 @@
 import io
+import os
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -60,8 +61,16 @@ class YouTubeTranscriptionRequest(BaseModel):
 
 @lru_cache(maxsize=1)
 def load_transcriber() -> tuple[Any, Any]:
-    processor = AutoProcessor.from_pretrained(MODEL_ID)
-    model = AutoModelForSpeechSeq2Seq.from_pretrained(MODEL_ID, device_map="auto")
+    cache_dir = os.environ.get("HF_HOME")
+    if not cache_dir and Path("/volume1").is_dir():
+        cache_dir = "/volume1/huggingface-cache"
+    if cache_dir:
+        Path(cache_dir).mkdir(parents=True, exist_ok=True)
+
+    processor = AutoProcessor.from_pretrained(MODEL_ID, cache_dir=cache_dir)
+    model = AutoModelForSpeechSeq2Seq.from_pretrained(
+        MODEL_ID, device_map="auto", cache_dir=cache_dir
+    )
     return processor, model
 
 
