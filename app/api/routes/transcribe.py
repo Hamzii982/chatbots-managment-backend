@@ -62,8 +62,8 @@ class YouTubeTranscriptionRequest(BaseModel):
 @lru_cache(maxsize=1)
 def load_transcriber() -> tuple[Any, Any]:
     cache_dir = os.environ.get("HF_HOME")
-    if not cache_dir and Path("/volume1").is_dir():
-        cache_dir = "/volume1/huggingface-cache"
+    if not cache_dir and Path("/volume1/web/ai-assistant/backend").is_dir():
+        cache_dir = "/volume1/web/ai-assistant/backend/huggingface-cache"
     if cache_dir:
         Path(cache_dir).mkdir(parents=True, exist_ok=True)
 

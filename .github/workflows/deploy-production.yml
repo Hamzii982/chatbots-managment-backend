@@ -38,7 +38,10 @@ jobs:
                 BACKUP_PATH="$2"
                 PORT="$3"
                 TAG="$4"
-                HF_HOME="/volume1/huggingface-cache"
+                mkdir -p "$APP_PATH"
+                mkdir -p "$BACKUP_PATH"
+
+                HF_HOME="$APP_PATH/huggingface-cache"
                 mkdir -p "$HF_HOME"
                 if [ ! -w "$HF_HOME" ]; then
                     echo "Hugging Face cache directory is not writable: $HF_HOME"
@@ -46,14 +49,12 @@ jobs:
                 fi
                 export HF_HOME
 
-                mkdir -p "$APP_PATH"
-                mkdir -p "$BACKUP_PATH"
-
                 # --- Backup current production folder before touching anything ---
                 if [ -d "$APP_PATH" ] && [ "$(ls -A "$APP_PATH" 2>/dev/null)" ]; then
                     BACKUP_NAME="backup_${TAG}_$(date +%Y%m%d_%H%M%S)"
                     echo "Backing up current production to $BACKUP_PATH/$BACKUP_NAME"
-                    cp -a "$APP_PATH" "$BACKUP_PATH/$BACKUP_NAME"
+                    mkdir -p "$BACKUP_PATH/$BACKUP_NAME"
+                    rsync -a --exclude='/huggingface-cache/' "$APP_PATH"/ "$BACKUP_PATH/$BACKUP_NAME"/
                     echo "backup exit: $?"
 
                     # Keep only the 5 most recent backups
@@ -64,7 +65,7 @@ jobs:
                 fi
 
                 # --- Sync new code in ---
-                rsync -a --delete --exclude='venv' --exclude='.env' /tmp/fastapi-app-prod/ "$APP_PATH"/
+                rsync -a --delete --exclude='venv' --exclude='.env' --exclude='/huggingface-cache/' /tmp/fastapi-app-prod/ "$APP_PATH"/
                 echo "rsync exit: $?"
                 rm -rf /tmp/fastapi-app-prod
 
